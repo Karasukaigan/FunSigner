@@ -19,6 +19,10 @@ The decoding pipeline:
 3. Decode each codeword (correcting errors within each codeword)
 4. Scan the recovered data for the MAGIC marker, validate length and checksum, and extract the original text
 
+## Before and After Signing
+
+<img src="./resources/s_5.webp" alt="" width="600">
+
 ## Robustness and Limitations
 
 FunSigner is a **signature and copyright declaration tool**, not a cryptographic security mechanism. It provides reasonable robustness for asserting authorship but **cannot prevent** malicious tampering by a determined attacker.
