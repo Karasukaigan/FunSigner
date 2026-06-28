@@ -100,13 +100,6 @@ var signed = funsigner.sign(jsonText, "my signature");
 var extracted = funsigner.decrypt(signed);
 ```
 
-**AMD (RequireJS):**
-```js
-require(['funsigner'], function(funsigner) {
-  var signed = funsigner.sign(jsonText, "hello");
-});
-```
-
 | API | Description |
 |-----|-------------|
 | `funsigner.sign(jsonText, text)` | Embed `text` into the JSON string, return a new signed JSON string |
