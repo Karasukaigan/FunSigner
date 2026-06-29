@@ -2,50 +2,67 @@
 
 <img src="./resources/logo.png" alt="logo" width="100">
 
-A tool for signing and copyright declaration of Funscript files — embed hidden signatures into Funscript JSON via LSB parity steganography with forward error correction and block interleaving.
+A tool for embedding hidden text signatures into Funscript JSON files.
+
+The signature is stored by adjusting the parity (odd or even) of each `at` and `pos` value via its least significant bit. BCH forward error correction, block interleaving, and redundant embedding are used to improve recovery after common modifications.
 
 ## How It Works
 
-FunSigner hides a text signature inside a Funscript JSON file by modifying the least significant bit (parity) of each `at` and `pos` value.
+FunSigner stores a text signature inside a Funscript JSON file by making small changes to the numeric values in the `at` and `pos` arrays.
 
-The encoding pipeline:
-1. The text is formatted into a payload packet (MAGIC marker + length + data + checksum), padded and error-correction encoded
-2. The encoded codewords are block-interleaved to spread burst errors
-3. The interleaved bits are written redundantly into both the `at` and `pos` arrays (RAID-1 mirroring) by adjusting each value's parity
+### Encoding
 
-The decoding pipeline:
-1. Parse the JSON and extract the LSB of every `at` and `pos` value
-2. Deinterleave the bitstream and split into codewords
-3. Decode each codeword (correcting errors within each codeword)
-4. Scan the recovered data for the MAGIC marker, validate length and checksum, and extract the original text
+1. Combine the input text with length and checksum information.
+2. Pad the data and encode it with BCH forward error correction.
+3. Block-interleave the encoded data to reduce the impact of localized modifications.
+4. Embed the resulting bitstream into both the `at` and `pos` arrays by adjusting the parity of each numeric value.
 
-## Before and After Signing
+### Decoding
+
+1. Parse the JSON and extract the parity bit from each `at` and `pos` value.
+2. Recover the embedded bitstream from the `at` and/or `pos` arrays.
+3. Reverse the interleaving and decode the BCH codewords.
+4. Verify the recovered data and extract the embedded text.
+
+## Design Goals
+
+FunSigner is designed to:
+
+* Embed a short text signature inside a Funscript file.
+* Keep modifications to the script as small as possible.
+* Allow signatures to survive common editing operations.
+* Provide a simple way to associate a script with its author.
 
 <img src="./resources/s_5.webp" alt="" width="600">
 
+It is **not** intended to provide cryptographic authentication or prevent deliberate removal of the embedded signature.
+
 ## Robustness and Limitations
 
-FunSigner is a **signature and copyright declaration tool**, not a cryptographic security mechanism. It provides reasonable robustness for asserting authorship but **cannot prevent** malicious tampering by a determined attacker.
+FunSigner is a **signature and copyright declaration tool**, not a cryptographic security mechanism.
 
-**Robust in practice:**
-- Withstands random position jitter
-- Tolerates overall timestamp shifts and moderate stretching/compression
-- Survives element appending and tail deletion
+### Designed to tolerate
 
-**Known limitations:**
-- Not suitable for very short scripts.
-- The signature can be overwritten.
+* Small changes to numeric values
+* Overall timestamp shifts
+* Appending actions to the script
+
+### Known limitations
+
+* Not suitable for very short scripts.
+* The embedded signature can be overwritten or intentionally removed.
+* Large-scale editing or rewriting of the script may destroy the embedded signature.
 
 ## Open Source Components
 
-The following parts of FunSigner are **open source** (MIT License):
+The following components are released under the MIT License:
 
-| Component | Path | Description |
-|-----------|------|-------------|
-| CLI Source | `cli.py` | Command-line interface (argparse) |
-| Core Library | `src/` | BCH encoder/decoder, interleaver, JSON I/O |
-| Python Module | `python/funsigner.py` | Single-file, zero-dependency reusable module |
-| JavaScript Library | `javascript/funsigner.js` | UMD library for browser and Node.js |
+| Path | Description |
+| --- | --- |
+| `cli.py` | Command-line interface |
+| `src/` | BCH encoder/decoder, interleaver, JSON processing |
+| `python/funsigner.py` | Single-file Python module |
+| `javascript/funsigner.js` | UMD module for browsers and Node.js |
 
 ## Quick Start
 
@@ -72,7 +89,7 @@ extracted = funsigner.decrypt(signed)
 ```
 
 | API | Description |
-|-----|-------------|
+| --- | --- |
 | `sign(json_text: str, text: str) -> str` | Embed `text` into the JSON string, return a new signed JSON string |
 | `decrypt(json_text: str) -> str \| None` | Extract hidden text from a signed JSON string, or `None` if not found |
 
@@ -101,7 +118,7 @@ var extracted = funsigner.decrypt(signed);
 ```
 
 | API | Description |
-|-----|-------------|
+| --- | --- |
 | `funsigner.sign(jsonText, text)` | Embed `text` into the JSON string, return a new signed JSON string |
 | `funsigner.decrypt(jsonText)` | Extract hidden text from a signed JSON string, or `null` if not found |
 
